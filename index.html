@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chat – PT. Innotech Dinamika Utama</title>
+  <style>
+    /* reset & layout */
+    * { box-sizing: border-box; }
+    body,html { height:100%; margin:0; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif; background:#2196f3; font-weight: 600; }
+
+    /* app container */
+    .app { 
+      display:flex; 
+      height:100vh; 
+      width:100vw; 
+      align-items:stretch; 
+      justify-content:center; 
+    }
+
+    /* left panel (avatar) */
+    .left-panel {
+      width:320px;
+      min-width:260px;
+      background:#d0e7ff; 
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      padding:32px 18px;
+      gap:18px;
+      border-right:1px solid rgba(0,0,0,0.06);
+    }
+    .avatar-wrap { 
+      width:200px; 
+      height:200px; 
+      display:flex; 
+      align-items:center; 
+      justify-content:center; 
+      border-radius:50%;
+      overflow:hidden;
+      background:#2196f3;
+      box-shadow:0 8px 24px rgba(0,0,0,0.08);
+    }
+    .avatar-wrap img { 
+      width:100%; 
+      height:auto; 
+      transition:transform .1s ease; 
+    }
+
+    /* avatar talking animation */
+    .avatar-talking { transform: scale(1.1); }
+
+    /* brand */
+    .brand h2 { margin:0; font-size:20px; color:#000; text-align:center; }
+    .brand p { margin:0; font-size:13px; color:#00008B; opacity:0.9; text-align:center; }
+
+    /* chat panel */
+    .chat-panel { 
+      flex:1; 
+      display:flex; 
+      flex-direction:column; 
+      max-width:1100px; 
+      background:#fff; 
+      margin:28px; 
+      border-radius:12px; 
+      overflow:hidden; 
+      box-shadow:0 12px 44px rgba(12,20,24,0.08); 
+    }
+
+    /* header */
+    .chat-header { 
+      background:linear-gradient(90deg,#2f9d6f,#4fbf7a); 
+      color:#fff; 
+      padding:18px 22px; 
+      font-weight:600; 
+      font-size:18px; 
+    }
+
+    /* messages area */
+    .messages { 
+      flex:1; 
+      padding:22px; 
+      overflow-y:auto; 
+      display:flex; 
+      flex-direction:column; 
+      gap:12px; 
+      background:linear-gradient(#d0e7ff,#fbfeff); 
+    }
+
+    /* message bubbles */
+    .msg { 
+      max-width:78%; 
+      padding:12px 14px; 
+      border-radius:14px; 
+      line-height:1.4; 
+      font-size:15px; 
+      box-shadow:0 2px 6px rgba(0,0,0,0.03); 
+      word-break:break-word; 
+      position: relative;
+    }
+    .msg.bot { 
+      background:#f1fbf4; 
+      align-self:flex-start; 
+      color:#123d22; 
+      border-top-left-radius: 4px;
+    }
+    .msg.user { 
+      background:#dcf8ff; 
+      align-self:flex-end; 
+      color:#023047; 
+      border-top-right-radius: 4px;
+    }
+
+    /* option buttons inside bot message */
+    .option { 
+      display:inline-block; 
+      margin:6px 6px 0 0; 
+      padding:8px 12px; 
+      border-radius:18px; 
+      background:#2f9d6f; 
+      color:#fff; 
+      border:none; 
+      cursor:pointer; 
+      font-size:14px; 
+      transition: background 0.2s ease;
+    }
+    .option:hover { background:#248a5a; }
+
+    /* input area */
+    .input-area { 
+      display:none; 
+      gap:8px; 
+      padding:14px; 
+      border-top:1px solid #eef3ee; 
+    }
+    #input { 
+      flex:1; 
+      padding:12px 14px; 
+      border-radius:10px; 
+      border:1px solid #ddd; 
+      font-size:15px; 
+      outline:none; 
+      transition: border 0.2s ease;
+    }
+    #input:focus { 
+      border-color: #2f9d6f; 
+      box-shadow: 0 0 0 2px rgba(47, 157, 111, 0.1);
+    }
+    #sendBtn { 
+      background:#2f9d6f; 
+      color:#fff; 
+      border:none; 
+      padding:10px 16px; 
+      border-radius:10px; 
+      cursor:pointer; 
+      font-weight:600; 
+      transition: background 0.2s ease;
+    }
+    #sendBtn:hover { background:#248a5a; }
+
+    /* typing indicator */
+    .typing-indicator {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      background: #f1fbf4;
+      border-radius: 14px;
+      align-self: flex-start;
+      max-width: 78%;
+      color: #123d22;
+      font-size: 14px;
+    }
+    .typing-dots {
+      display: flex;
+      margin-left: 8px;
+    }
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #2f9d6f;
+      margin: 0 2px;
+      animation: typing 0.3s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(1) { animation-delay: 0s; }
+    .typing-dot:nth-child(2) { animation-delay: 0.1s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.2s; }
+
+    @keyframes typing {
+      0%, 30%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    /* small screens */
+    @media (max-width:900px){
+      .left-panel { display:none; }
+      .chat-panel { margin:12px; border-radius:8px; }
+      .msg { max-width: 90%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="left-panel">
+      <div class="avatar-wrap">
+        <img id="avatar" src="https://cdn-icons-png.flaticon.com/512/6134/6134346.png" alt="Avatar PT. Innotech Dinamika Utama">
+      </div>
+      <div class="brand">
+        <h2>PT. Innotech Dinamika Utama</h2>
+        <p>Electronics Hardware & Software Solutions</p>
+	<p>Design • Development • Integration</p>
+	<p>From Hardware to Software, We Build Solutions</p>
+      </div>
+    </aside>
+    
+    <main class="chat-panel">
+      <header class="chat-header">
+        <div class="title">PT. Innotech Dinamika Utama</div>
+      </header>
+
+      <section id="messages" class="messages" aria-live="polite"></section>
+
+      <footer class="input-area">
+        <input id="input" type="text" placeholder="Ketik pesan anda disini..." autocomplete="off" />
+        <button id="sendBtn">Kirim</button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // --- simple helper DOM refs ---
+    const messagesEl = document.getElementById("messages");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const avatarEl = document.getElementById("avatar");
+
+    // --- state ---
+    let queue = [];       // pesan bot antrian
+    let isTyping = false; // bot sedang mengetik?
+    let userName = null;  // nama user (disimpan di client)
+    let currentMenu = "main"; // untuk melacak menu saat ini
+
+    // --- util: append user bubble ---
+    function pushUser(text){
+      const d = document.createElement("div");
+      d.className = "msg user";
+      d.textContent = text;
+      messagesEl.appendChild(d);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    // --- util: append raw bot bubble (HTML allowed) ---
+    function pushBotRaw(html){
+      const d = document.createElement("div");
+      d.className = "msg bot";
+      d.innerHTML = html;
+      messagesEl.appendChild(d);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    // --- show typing indicator ---
+    function showTypingIndicator() {
+      const indicator = document.createElement("div");
+      indicator.className = "typing-indicator";
+      indicator.id = "typing-indicator";
+      indicator.innerHTML =" ";
+      
+      const dots = document.createElement("div");
+      dots.className = "typing-dots";
+      dots.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+      
+      indicator.appendChild(dots);
+      messagesEl.appendChild(indicator);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    // --- hide typing indicator ---
+    function hideTypingIndicator() {
+      const indicator = document.getElementById("typing-indicator");
+      if (indicator) {
+        indicator.remove();
+      }
+    }
+
+    // --- show options (array of string), rendered as buttons inside bot bubble ---
+    function showOptions(options, menuType = "main"){
+      const wrap = document.createElement("div");
+      wrap.className = "msg bot";
+
+      const p = document.createElement("div");
+      p.innerHTML = "<strong>Silahkan Pilih menu di bawah ini:</strong>";
+      wrap.appendChild(p);
+
+      const btns = document.createElement("div");
+      btns.style.marginTop = "8px";
+
+      options.forEach(opt => {
+        const b = document.createElement("button");
+        b.className = "option";
+        b.textContent = opt;
+        b.onclick = () => {
+          pushUser(opt);
+          handleUserMessage(opt, menuType);
+        };
+        btns.appendChild(b);
+      });
+
+      wrap.appendChild(btns);
+      messagesEl.appendChild(wrap);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      
+      currentMenu = menuType;
+    }
+// --- Tambahan khusus: bubble bot dengan input inline ---
+function enqueueBotWithInput(prompt, callback) {
+  queue.push({
+    text: "",
+    cb: () => {
+      // buat bubble bot
+      const bubble = document.createElement("div");
+      bubble.className = "msg bot";
+      messagesEl.appendChild(bubble);
+
+      // teks pertanyaan
+      const q = document.createElement("div");
+      q.textContent = prompt;
+      bubble.appendChild(q);
+
+      // wrapper input
+      const wrap = document.createElement("div");
+      wrap.style.marginTop = "8px";
+
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.placeholder = "Ketik nama Anda...";
+      inp.style.padding = "8px";
+      inp.style.width = "70%";
+      inp.style.marginRight = "8px";
+
+      const btn = document.createElement("button");
+      btn.textContent = "Kirim";
+      btn.className = "option";
+
+function sendName() {
+  const val = inp.value.trim()
+  if (val) {
+    pushUser(val)
+    bubble.remove()
+    callback(val)
+  }
+}
+
+      btn.onclick = sendName;
+inp.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendName()
+})
+
+
+
+      wrap.appendChild(inp);
+      wrap.appendChild(btn);
+      bubble.appendChild(wrap);
+
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      inp.focus();
+    }
+  });
+  processQueue();
+}
+
+    // --- TYPING: per-word typing (cepat & natural) ---
+    function typeBot(text, cb){
+      if (!text) { if(cb) cb(); return; }
+
+      const bubble = document.createElement("div");
+      bubble.className = "msg bot";
+      bubble.innerHTML = ""; // start empty
+      messagesEl.appendChild(bubble);
+
+      // Avatar talking animation
+      avatarEl.classList.add("avatar-talking");
+
+      const words = text.split(" ");
+      let i = 0;
+
+      function step(){
+        if (i < words.length){
+          bubble.innerHTML += (i ? " " : "") + words[i];
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+
+          i++;
+          const w = words[i-1];
+          let delay = 120;
+          if (w.length <= 2) delay = 10;
+          if (/[.!?]$/.test(w)) delay = 280;
+          delay += Math.floor(Math.random()*60) - 30;
+
+          setTimeout(step, Math.max(60, delay));
+        } else {
+          // Stop avatar talking animation
+          avatarEl.classList.remove("avatar-talking");
+          if (cb) cb();
+        }
+      }
+      step();
+    }
+
+    // --- queue system: push text to queue and process sequentially ---
+    function enqueueBot(text, cb){
+      queue.push({text, cb});
+      processQueue();
+    }
+
+    function processQueue(){
+      if (isTyping) return;
+      if (queue.length === 0) return;
+
+      const item = queue.shift();
+
+      if (item.text === "[_SHOW_OPTIONS_]") {
+        if (item.cb) item.cb();
+        setTimeout(processQueue, 20);
+        return;
+      }
+
+      isTyping = true;
+      showTypingIndicator();
+      
+      // Small delay before typing starts
+      setTimeout(() => {
+        hideTypingIndicator();
+        typeBot(item.text, () => {
+          isTyping = false;
+          if (item.cb) item.cb();
+          setTimeout(processQueue, 120);
+        });
+      }, 500);
+    }
+
+    // --- MAIN flow logic ---
+    function initialFlow(){
+
+enqueueBot("Halo 👋, selamat datang di chatbot PT. Innotech Dinamika Utama!");
+enqueueBot("Senang sekali bisa bertemu dengan Anda di sini 😊");
+enqueueBot("Sebelum kita mulai ngobrol, bolehkah saya tahu siapa nama Anda?");
+enqueueBotWithInput("", (name) => {
+  userName = name;
+  enqueueBot(`Senang berkenalan dengan Anda, ${userName}! 🎉`);
+  enqueueBot("Di sini, Anda bisa mengetahui lebih banyak tentang perusahaan kami dan layanan yang kami tawarkan.");
+  enqueueBot("Izinkan saya memperkenalkan PT. Innotech Dinamika Utama.");
+  enqueueBot("Kami adalah perusahaan yang bergerak di bidang pengembangan elektronik, mencakup pembuatan hardware maupun software untuk FCT dan tester.");
+  enqueueBot("Fokus kami adalah menghadirkan solusi teknologi lengkap, mulai dari desain perangkat keras, pemrograman sistem, hingga aplikasi pendukungnya.");
+  enqueueBot("Dengan pengalaman luas dan tim profesional, kami berkomitmen memberikan layanan berkualitas serta inovasi yang sesuai dengan kebutuhan pelanggan.");
+  enqueueBot("Apakah Anda ingin mengetahui lebih lanjut tentang layanan yang kami tawarkan?");
+  enqueueBot("Berikut kategori layanan utama kami, silakan pilih salah satunya:");
+  enqueueBot("[_SHOW_OPTIONS_]", () => {
+    showOptions(["Function Circuit Test", "Custom Software", "Analysis", "Fabrication", "Tutup percakapan"], "main");
+  });
+});
+
+
+    }
+
+    // --- handle user message ---
+    function handleUserMessage(msg, menuType = "main"){
+      const lower = msg.toLowerCase();
+
+      if (lower.includes("menu") || lower === "kembali ke menu"){
+        currentMenu = "main";
+        enqueueBot(`Baik ${userName}!, kita kembali ke menu utama:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+        return;
+      }
+
+      // Handle berdasarkan menu yang aktif
+      if (currentMenu === "main") {
+        handleMainMenu(msg, lower);
+      } else if (currentMenu === "fct") {
+        handleFCTMenu(msg, lower);
+      } else if (currentMenu === "software") {
+        handleSoftwareMenu(msg, lower);
+      } else if (currentMenu === "analisys") {
+        handleAnalisysMenu(msg, lower);
+      } else if (currentMenu === "fabrication") {
+        handleFabricationMenu(msg, lower);
+      } else {
+        // Default fallback
+        enqueueBot(`Maaf ${userName}!, saya belum mengerti. Silakan pilih dari kategori yang saya siapkan berikut:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+      }
+    }
+
+    // --- Menu handlers ---
+function handleMainMenu(msg, lower) {
+  if (msg === "Tutup percakapan" || lower.includes("tutup") || lower.includes("selesai")) {
+    enqueueBot(`Terima kasih telah berkunjung, ${userName}! 😊`);
+    enqueueBot("Semoga informasi yang kami berikan dapat membantu Anda. Jika ada pertanyaan lebih lanjut, jangan ragu untuk menghubungi kami kembali.");
+    enqueueBot("Sampai jumpa! 👋");
+    
+    // Tunggu sampai semua pesan dalam queue selesai, baru tutup
+    enqueueBot("", () => {
+      // Setelah semua pesan selesai, tunggu 2 detik lalu tutup
+      setTimeout(() => {
+        // Nonaktifkan input area
+        document.querySelector('.input-area').style.display = 'none';
+        
+        // Hapus event listener untuk mencegah interaksi lebih lanjut
+        sendBtn.onclick = null;
+        inputEl.onkeydown = null;
+        inputEl.disabled = true;
+        
+        // Sembunyikan aplikasi dan tampilkan pesan penutupan
+        document.querySelector('.app').style.display = 'none';
+        document.body.innerHTML = `
+          <div style="height:100vh;display:flex;align-items:center;justify-content:center;background:#2196f3;color:white;font-family:Arial;">
+            <div style="text-align:center;">
+              <h2>Terima kasih ${userName}!</h2>
+              <p>Percakapan telah selesai. Anda dapat menutup halaman ini.</p>
+            </div>
+          </div>
+        `;
+      }, 1000);
+    });
+    
+    return;
+  }
+      if (msg === "Function Circuit Test" || lower.includes("fct")) {
+       enqueueBot(`Baik ${userName}, izinkan saya menjelaskan lebih detail tentang FCT.`); 
+enqueueBot("🔌 Functional Circuit Test (FCT) adalah proses pengujian menyeluruh pada PCB yang telah selesai dirakit (PCBA)."); 
+enqueueBot("Tujuan utama dari FCT adalah memastikan setiap rangkaian elektronik, komponen, dan sistem bekerja dengan baik sesuai spesifikasi desain."); 
+enqueueBot("Melalui proses ini, kualitas produk dapat dijaga secara konsisten, dan potensi masalah dapat dideteksi sejak tahap awal produksi, sehingga mengurangi risiko kerusakan di kemudian hari."); 
+enqueueBot("Di PT. Innotech Dinamika Utama, kami menyediakan layanan FCT untuk berbagai jenis produk elektronik, baik untuk prototipe maupun produksi massal, dengan tingkat akurasi yang tinggi."); 
+enqueueBot("Kami menggunakan peralatan uji modern dan metode pengujian yang terstandarisasi, sehingga hasilnya dapat dipercaya dan sesuai dengan kebutuhan industri Anda."); 
+enqueueBot("Selain itu, tim teknisi kami yang berpengalaman siap membantu menganalisis setiap temuan dari FCT, memberikan laporan lengkap, dan memberikan rekomendasi perbaikan jika diperlukan."); 
+enqueueBot("Dengan layanan FCT kami, Anda tidak hanya mendapatkan pengujian yang akurat, tetapi juga kepastian bahwa produk elektronik Anda berkualitas tinggi dan siap digunakan oleh pelanggan."); 
+enqueueBot("Apakah Anda ingin mengetahui proses langkah demi langkah dari FCT yang kami lakukan di sini?");
+enqueueBot(`Silahkan cari tahu dari menu di bawah ini ${userName}`);
+	enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Detail Layanan FCT", "Contoh Proyek FCT", "Keunggulan FCT Kami", "Kembali ke menu", "Tutup percakapan"], "fct");
+        });
+      } else if (msg === "Custom Software" || lower.includes("software")) {
+        enqueueBot("💻 Custom Software Development"); 
+enqueueBot("Di PT. Innotech Dinamika Utama, kami mengembangkan perangkat lunak khusus yang dirancang sesuai dengan kebutuhan spesifik bisnis Anda, agar setiap solusi benar-benar tepat guna."); 
+enqueueBot("Layanan kami mencakup berbagai platform, mulai dari aplikasi desktop, aplikasi mobile, hingga sistem embedded untuk perangkat IoT dan automasi industri."); 
+enqueueBot("Kami berfokus pada menciptakan software yang tidak hanya berfungsi, tetapi juga mudah digunakan, aman, dan dapat diintegrasikan dengan sistem yang sudah ada di perusahaan Anda."); 
+enqueueBot("Dengan solusi software yang tepat, perusahaan Anda dapat meningkatkan efisiensi operasional, mengoptimalkan proses bisnis, dan siap menghadapi berbagai tantangan di era digital."); 
+enqueueBot("Tim pengembang kami terdiri dari profesional berpengalaman yang siap membantu mulai dari analisis kebutuhan, desain, implementasi, hingga pemeliharaan software."); 
+enqueueBot("Kami juga menyediakan dukungan teknis berkelanjutan, sehingga software yang kami buat dapat terus diperbarui dan disesuaikan dengan perkembangan bisnis Anda."); 
+enqueueBot("Apakah Anda ingin melihat contoh proyek custom software yang telah kami kerjakan untuk klien kami?"); 
+enqueueBot(`Silakan jelajahi menu di bawah ini untuk informasi lebih lanjut, ${userName} ✨`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Teknologi yang Digunakan", "Portofolio Software", "Proses Pengembangan", "Kembali ke menu", "Tutup percakapan"], "software");
+        });
+
+      } else if (msg === "Analisys" || lower.includes("analisis") || lower.includes("analysis")) {
+        enqueueBot("📊 Analysis"); 
+enqueueBot("Layanan analisis kami mencakup berbagai aspek, mulai dari analisis kebutuhan sistem, evaluasi kinerja hardware dan software, hingga reverse engineering serta troubleshooting untuk sistem elektronik yang kompleks."); 
+enqueueBot("Kami menggunakan alat dan metodologi terbaru, didukung pengalaman tim profesional, untuk memberikan hasil analisis yang akurat dan dapat diandalkan."); 
+enqueueBot("Hasil analisis ini tidak hanya membantu mendeteksi masalah secara cepat, tetapi juga memberikan rekomendasi perbaikan dan peningkatan sistem agar lebih optimal."); 
+enqueueBot("Tim kami siap bekerja sama dengan Anda untuk memastikan sistem elektronik perusahaan Anda berjalan dengan efisien, aman, dan sesuai standar kualitas tertinggi."); 
+enqueueBot("Apakah Anda ingin mengetahui lebih detail tentang jenis analisis yang kami tawarkan dan contohnya?");
+enqueueBot(`Silakan jelajahi menu di bawah ini untuk informasi lebih lanjut, ${userName} ✨`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Jenis Analisis", "Metodologi", "Alat yang Digunakan", "Kembali ke menu", "Tutup percakapan"], "analisys");
+        });
+
+      } else if (msg === "Fabrication" || lower.includes("fabrikasi")) {
+        enqueueBot("🏭 Fabrication"); 
+enqueueBot("Kami menyediakan layanan fabrikasi PCB dan perakitan komponen elektronik (PCBA) dengan kualitas tinggi, sesuai standar industri dan kebutuhan spesifik klien."); 
+enqueueBot("Fasilitas produksi kami dilengkapi dengan peralatan modern dan canggih, didukung tim teknis yang berpengalaman untuk memastikan setiap produk yang dihasilkan memenuhi standar kualitas tertinggi."); 
+enqueueBot("Layanan kami mencakup mulai dari prototyping, produksi massal, hingga perakitan komponen elektronik yang kompleks, sehingga Anda mendapatkan solusi yang lengkap dari satu penyedia."); 
+enqueueBot("Kami juga menerapkan proses kontrol kualitas yang ketat di setiap tahap produksi, sehingga setiap PCB dan PCBA yang keluar dari fasilitas kami sudah terjamin performanya."); 
+enqueueBot("Dengan layanan fabrikasi kami, perusahaan Anda dapat lebih fokus pada inovasi dan pengembangan produk, sementara kami menangani produksi dengan presisi dan profesionalisme."); 
+enqueueBot("Apakah Anda ingin mengetahui lebih detail tentang proses fabrikasi PCB dan perakitan komponen yang kami lakukan?");
+enqueueBot(`Silakan jelajahi menu di bawah ini untuk informasi lebih lanjut, ${userName} ✨`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Kapasitas Produksi", "Standar Kualitas", "Material yang Digunakan", "Kembali ke menu", "Tutup percakapan"], "fabrication");
+        });
+
+      } else {
+        enqueueBot(`Maaf ${userName}, untuk mencari informasi lanjut,Anda bisa pilih dari menu. Silakan pilih dari menu berikut:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+      }
+    }
+
+    function handleFCTMenu(msg, lower) {
+      if (msg === "Detail Layanan FCT") {
+       enqueueBot("📋 Detail Layanan FCT:"); 
+enqueueBot("• Pengujian fungsi keseluruhan sistem elektronik untuk memastikan setiap komponen bekerja sesuai desain."); 
+enqueueBot("• Verifikasi input dan output agar setiap sinyal dan respon sistem memenuhi spesifikasi teknis."); 
+enqueueBot("• Pengujian dalam berbagai kondisi operasi, termasuk variasi tegangan, suhu, dan lingkungan, untuk menjamin keandalan produk di berbagai situasi."); 
+enqueueBot("• Pembuatan laporan detail yang mencakup analisis kegagalan (failure analysis) serta rekomendasi perbaikan, sehingga Anda mendapatkan wawasan lengkap tentang kualitas produk."); 
+enqueueBot("• Dokumentasi lengkap untuk mendukung proses produksi, sertifikasi, dan perbaikan di masa depan."); 
+enqueueBot("Dengan layanan FCT kami, Anda tidak hanya mendapatkan pengujian yang akurat, tetapi juga data yang dapat digunakan untuk meningkatkan kualitas dan performa produk elektronik Anda."); 
+enqueueBot("Apakah Anda ingin melihat contoh laporan FCT yang biasanya kami buat untuk klien?");
+
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Contoh Proyek FCT", "Keunggulan FCT Kami", "Kembali ke menu", "Tutup percakapan"], "fct");
+        });
+      } else if (msg === "Contoh Proyek FCT") {
+        enqueueBot("🚗 Contoh Proyek FCT yang telah kami tangani:"); 
+enqueueBot("• ECU (Engine Control Unit) untuk industri otomotif, memastikan setiap fungsi kendaraan bekerja optimal dan aman."); 
+enqueueBot("• Board kontrol untuk peralatan medis, menjamin keandalan sistem elektronik yang kritikal bagi kesehatan pasien."); 
+enqueueBot("• Sistem IoT untuk smart agriculture, memungkinkan monitoring dan kontrol otomatis untuk meningkatkan produktivitas pertanian."); 
+enqueueBot("• Power management system untuk renewable energy, memastikan efisiensi dan stabilitas pasokan energi terbarukan."); 
+enqueueBot("• Berbagai proyek lainnya di bidang elektronik konsumen, industrial automation, dan perangkat embedded, disesuaikan dengan kebutuhan spesifik klien."); 
+enqueueBot("Tim kami selalu fokus pada kualitas, akurasi pengujian, dan penyediaan laporan lengkap agar setiap proyek berjalan sukses."); 
+enqueueBot("Apakah Anda ingin mengetahui proses FCT langkah demi langkah untuk proyek-proyek tersebut?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Detail Layanan FCT", "Keunggulan FCT Kami", "Kembali ke menu", "Tutup percakapan"], "fct");
+        });
+      } else if (msg === "Keunggulan FCT Kami") {
+        enqueueBot("⭐ Keunggulan layanan FCT kami:"); 
+enqueueBot("• Test jig custom untuk setiap produk, memastikan setiap pengujian sesuai dengan karakteristik unik PCB atau sistem elektronik Anda."); 
+enqueueBot("• Software testing yang dikembangkan khusus, sehingga proses pengujian lebih akurat dan sesuai dengan kebutuhan spesifik produk."); 
+enqueueBot("• Tim engineer berpengalaman, siap menganalisis hasil pengujian dan memberikan rekomendasi perbaikan atau peningkatan produk."); 
+enqueueBot("• Fast turnaround time, artinya pengujian dilakukan cepat tanpa mengorbankan kualitas, sehingga proyek Anda tetap on schedule."); 
+enqueueBot("• Comprehensive reporting, laporan lengkap mencakup analisis kegagalan, rekomendasi perbaikan, dan dokumentasi yang mudah dipahami untuk mendukung keputusan teknis."); 
+enqueueBot("Dengan keunggulan-keunggulan ini, layanan FCT kami memberikan kualitas, keandalan, dan efisiensi yang tinggi bagi setiap proyek elektronik Anda."); 
+enqueueBot("Apakah Anda ingin melihat bagaimana proses pengujian FCT dilakukan secara detail?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Detail Layanan FCT", "Contoh Proyek FCT", "Kembali ke menu", "Tutup percakapan"], "fct");
+        });
+      } else if (msg === "Kembali ke menu") {
+        currentMenu = "main";
+        enqueueBot(`Baik ${userName}, kembali ke menu utama:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+      }
+    }
+
+    function handleSoftwareMenu(msg, lower) {
+      if (msg === "Teknologi yang Digunakan") {
+        enqueueBot("🛠️ Teknologi yang kami kuasai:"); 
+enqueueBot("• Embedded Systems: C, C++, RTOS – untuk pengembangan perangkat keras dan sistem tertanam yang handal."); 
+enqueueBot("• Backend: Python, Java, Node.js – membangun server, API, dan sistem yang scalable dan aman."); 
+enqueueBot("• Frontend: React, Angular, Vue – membuat antarmuka pengguna yang interaktif, responsif, dan user-friendly."); 
+enqueueBot("• Mobile: Android (Kotlin/Java), iOS (Swift) – mengembangkan aplikasi mobile yang performa tinggi dan sesuai standar platform."); 
+enqueueBot("• Database: SQL, NoSQL, Time-series – merancang dan mengelola database untuk data yang besar, real-time, dan terstruktur."); 
+enqueueBot("• IoT & Cloud Integration – menghubungkan perangkat IoT dengan platform cloud untuk solusi otomatisasi dan monitoring real-time."); 
+enqueueBot("• Tools & Methodology – penggunaan version control (Git), CI/CD, testing framework, dan metodologi Agile untuk memastikan kualitas software dan hardware yang optimal."); 
+enqueueBot("Dengan kombinasi teknologi ini, kami dapat menghadirkan solusi end-to-end dari perangkat keras hingga perangkat lunak yang terintegrasi untuk berbagai industri."); 
+enqueueBot("Apakah Anda ingin mengetahui lebih detail tentang bagaimana teknologi ini diterapkan dalam proyek kami?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Portofolio Software", "Proses Pengembangan", "Kembali ke menu", "Tutup percakapan"], "software");
+        });
+      } else if (msg === "Portofolio Software") {
+        enqueueBot("💼 Portofolio pengembangan software kami:"); 
+enqueueBot("• Sistem kontrol industri untuk manufacturing – membantu otomatisasi proses produksi, monitoring real-time, dan peningkatan efisiensi operasional."); 
+enqueueBot("• Aplikasi mobile untuk fleet management – memungkinkan pengelolaan armada secara efektif, pelacakan kendaraan, dan optimisasi rute."); 
+enqueueBot("• Platform IoT untuk smart city – menghubungkan perangkat cerdas untuk memantau lingkungan, transportasi, energi, dan layanan publik secara terintegrasi."); 
+enqueueBot("• Custom ERP untuk berbagai industri – sistem manajemen sumber daya perusahaan yang disesuaikan dengan kebutuhan unik bisnis, termasuk modul inventory, finance, dan HR."); 
+enqueueBot("• Berbagai proyek software lainnya – mulai dari aplikasi embedded, monitoring sistem, hingga solusi automasi khusus sesuai kebutuhan klien."); 
+enqueueBot("Tim pengembang kami berpengalaman dalam merancang, membangun, dan mendukung software yang handal, aman, dan scalable."); 
+enqueueBot("Apakah Anda ingin melihat contoh kasus sukses dari proyek software yang telah kami selesaikan?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Teknologi yang Digunakan", "Proses Pengembangan", "Kembali ke menu", "Tutup percakapan"], "software");
+        });
+      } else if (msg === "Proses Pengembangan") {
+        enqueueBot("📈 Proses pengembangan software kami:"); 
+enqueueBot("1. Requirement Analysis & Planning – memahami kebutuhan bisnis Anda secara mendalam, menyusun spesifikasi teknis, dan merencanakan roadmap pengembangan software."); 
+enqueueBot("2. System Design & Architecture – merancang arsitektur sistem yang scalable, aman, dan efisien, termasuk desain database, backend, frontend, dan integrasi dengan perangkat lain."); 
+enqueueBot("3. Development & Iteration – membangun software secara iteratif dengan metodologi Agile, memastikan setiap fitur dikembangkan sesuai kebutuhan dan diuji secara berkala."); 
+enqueueBot("4. Testing & Quality Assurance – melakukan pengujian menyeluruh, termasuk unit testing, integration testing, dan user acceptance testing, untuk menjamin software bebas bug dan siap digunakan."); 
+enqueueBot("5. Deployment & Maintenance – mengimplementasikan software ke lingkungan produksi, serta memberikan dukungan berkelanjutan, pemeliharaan, update, dan optimisasi agar software tetap handal dan relevan."); 
+enqueueBot("Dengan proses ini, kami memastikan setiap proyek software yang kami kerjakan berkualitas tinggi, tepat waktu, dan sesuai dengan kebutuhan klien."); 
+enqueueBot("Apakah Anda ingin melihat contoh proyek software kami yang telah berhasil diterapkan?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Teknologi yang Digunakan", "Portofolio Software", "Kembali ke menu", "Tutup percakapan"], "software");
+        });
+      } else if (msg === "Kembali ke menu") {
+        currentMenu = "main";
+        enqueueBot(`Baik ${userName}, kembali ke menu utama:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+      }
+    }
+
+    function handleAnalisysMenu(msg, lower) {
+      if (msg === "Jenis Analisis") {
+        enqueueBot("🔍 Jenis analisis yang kami sediakan:"); 
+enqueueBot("• Failure Analysis – menganalisis kegagalan sistem elektronik untuk menemukan akar masalah dan memberikan rekomendasi perbaikan."); 
+enqueueBot("• Signal Integrity Analysis – memastikan sinyal elektronik tetap stabil dan sesuai spesifikasi, terutama pada sistem dengan kecepatan tinggi."); 
+enqueueBot("• Power & Thermal Analysis – mengevaluasi distribusi daya dan manajemen panas untuk menjaga performa dan umur perangkat elektronik."); 
+enqueueBot("• EMI/EMC Compliance Testing – menguji perangkat agar memenuhi standar elektromagnetik, mengurangi gangguan, dan memastikan keselamatan operasional."); 
+enqueueBot("• Performance Benchmarking – melakukan pengujian kinerja untuk membandingkan dan memastikan sistem bekerja optimal sesuai spesifikasi."); 
+enqueueBot("Setiap analisis dilakukan dengan metode terkini, peralatan modern, dan didukung tim profesional untuk menghasilkan laporan yang akurat dan dapat diandalkan."); 
+enqueueBot("Apakah Anda ingin melihat contoh hasil analisis dari proyek yang telah kami tangani?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Metodologi", "Alat yang Digunakan", "Kembali ke menu", "Tutup percakapan"], "analisys");
+        });
+      } else if (msg === "Metodologi") {
+       enqueueBot("📊 Metodologi analisis kami:"); 
+enqueueBot("• Root Cause Analysis menggunakan metode 5-Why – untuk menemukan akar permasalahan secara sistematis dan memberikan solusi yang tepat."); 
+enqueueBot("• Statistical Analysis – menganalisis data reliability dan performa sistem secara kuantitatif, sehingga keputusan teknis lebih berbasis data."); 
+enqueueBot("• Simulation & Modeling – memodelkan sistem elektronik untuk memprediksi perilaku dan performa sebelum implementasi nyata, mengurangi risiko kesalahan."); 
+enqueueBot("• Comparative Analysis dengan Benchmark – membandingkan performa produk dengan standar industri atau produk sejenis untuk memastikan kualitas dan efisiensi."); 
+enqueueBot("Setiap metodologi dilakukan menggunakan peralatan dan software terkini, didukung tim profesional berpengalaman, untuk menghasilkan analisis yang akurat, terukur, dan actionable."); 
+enqueueBot("Apakah Anda ingin melihat contoh penerapan metodologi ini pada proyek-proyek kami?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Jenis Analisis", "Alat yang Digunakan", "Kembali ke menu", "Tutup percakapan"], "analisys");
+        });
+      } else if (msg === "Alat yang Digunakan") {
+        enqueueBot("⚙️ Alat analisis yang kami gunakan:"); 
+enqueueBot("• Digital High-Speed Oscilloscope – untuk menangkap dan menganalisis sinyal elektronik dengan presisi tinggi, termasuk sinyal cepat dan transient."); 
+enqueueBot("• Spectrum Analyzer – mengukur spektrum frekuensi, memastikan sinyal bebas dari interferensi, dan mematuhi standar elektromagnetik."); 
+enqueueBot("• Thermal Camera & Data Logger – memantau distribusi panas dan kondisi operasional perangkat, mendukung analisis daya dan manajemen termal."); 
+enqueueBot("• Software Simulasi (SPICE, dll.) – memodelkan rangkaian elektronik untuk memprediksi perilaku sistem sebelum implementasi fisik."); 
+enqueueBot("• Custom Test Automation Software – perangkat lunak khusus untuk mengotomatiskan pengujian, meningkatkan efisiensi, akurasi, dan konsistensi hasil analisis."); 
+enqueueBot("Semua alat ini digunakan oleh tim profesional kami untuk menghasilkan analisis yang akurat, andal, dan actionable, sehingga Anda mendapatkan solusi terbaik untuk sistem elektronik Anda."); 
+enqueueBot("Apakah Anda ingin melihat contoh pengujian dan hasil analisis menggunakan alat-alat ini?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Jenis Analisis", "Metodologi", "Kembali ke menu", "Tutup percakapan"], "analisys");
+        });
+      } else if (msg === "Kembali ke menu") {
+        currentMenu = "main";
+        enqueueBot(`Baik ${userName}, kembali ke menu utama:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+      }
+    }
+
+    function handleFabricationMenu(msg, lower) {
+      if (msg === "Kapasitas Produksi") {
+       enqueueBot("🏭 Kapasitas produksi kami:"); 
+enqueueBot("• Prototype: 1-50 boards – ideal untuk pengembangan awal dan pengujian konsep, dengan fleksibilitas tinggi untuk iterasi desain."); 
+enqueueBot("• Small Batch: 50-1,000 boards – cocok untuk produksi terbatas, pilot project, atau pengujian pasar."); 
+enqueueBot("• Medium Volume: 1,000-10,000 boards – mendukung kebutuhan produksi skala menengah dengan kontrol kualitas ketat dan konsistensi tinggi."); 
+enqueueBot("• Turnaround Time: 1-4 minggu – waktu pengerjaan tergantung kompleksitas desain dan jumlah board, dengan tetap menjaga standar kualitas tinggi."); 
+enqueueBot("Fasilitas produksi kami dilengkapi peralatan modern dan tim teknis berpengalaman untuk memastikan setiap board dirakit dengan presisi dan sesuai spesifikasi."); 
+enqueueBot("Apakah Anda ingin mengetahui lebih detail tentang proses produksi PCB dan perakitan komponen di PT. Innotech Dinamika Utama?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Standar Kualitas", "Material yang Digunakan", "Kembali ke menu", "Tutup percakapan"], "fabrication");
+        });
+      } else if (msg === "Standar Kualitas") {
+        enqueueBot("⭐ Standar kualitas kami:"); 
+enqueueBot("• 100% Electrical Testing – setiap board diuji secara menyeluruh untuk memastikan semua rangkaian elektronik berfungsi sesuai spesifikasi."); 
+enqueueBot("• Automated Optical Inspection (AOI) – inspeksi otomatis untuk mendeteksi kesalahan soldering, komponen terpasang tidak tepat, atau cacat visual lainnya."); 
+enqueueBot("• X-ray Inspection untuk BGA dan Hidden Joints – memastikan kualitas sambungan tersembunyi dan area yang sulit diakses, sehingga tidak ada cacat tersembunyi pada board."); 
+enqueueBot("Dengan standar kualitas ini, kami memastikan setiap PCB dan PCBA yang diproduksi aman, handal, dan siap digunakan di aplikasi kritikal."); 
+enqueueBot("Apakah Anda ingin mengetahui lebih detail tentang proses quality control di PT. Innotech Dinamika Utama?");
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Kapasitas Produksi", "Material yang Digunakan", "Kembali ke menu", "Tutup percakapan"], "fabrication");
+        });
+      } else if (msg === "Material yang Digunakan") {
+        enqueueBot("📦 Material yang kami gunakan:"); 
+enqueueBot("• PCB: FR-4, High-Tg, Rogers, Flexible – dipilih sesuai kebutuhan desain dan performa, memastikan stabilitas termal, kekuatan mekanik, dan kualitas sinyal yang optimal."); 
+enqueueBot("• Komponen: dari berbagai vendor terpercaya – hanya komponen berkualitas tinggi yang digunakan untuk memastikan keandalan dan umur panjang perangkat elektronik."); 
+enqueueBot("• Solder: SAC305, lead-free compliant – ramah lingkungan dan sesuai standar RoHS, menjamin sambungan solder kuat dan bebas dari cacat."); 
+enqueueBot("• Conformal Coating untuk Environment Protection – pelapisan pelindung terhadap kelembaban, debu, dan korosi, sehingga PCB dapat bertahan dalam berbagai kondisi lingkungan."); 
+enqueueBot("• Material tambahan lainnya sesuai spesifikasi klien – termasuk heatsink, konektor, dan casing yang memenuhi standar industri dan kebutuhan aplikasi."); 
+enqueueBot("Pemilihan material dilakukan secara cermat oleh tim teknisi berpengalaman, untuk memastikan setiap produk yang dihasilkan memiliki kualitas tinggi, andal, dan tahan lama."); 
+enqueueBot("Apakah Anda ingin mengetahui lebih detail tentang bagaimana kami memilih dan menguji material sebelum produksi?");
+
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Kapasitas Produksi", "Standar Kualitas", "Kembali ke menu", "Tutup percakapan"], "fabrication");
+        });
+      } else if (msg === "Kembali ke menu") {
+        currentMenu = "main";
+        enqueueBot(`Baik ${userName}, kembali ke menu utama:`);
+        enqueueBot("[_SHOW_OPTIONS_]", () => {
+          showOptions(["Function Circuit Test", "Custom Software", "Analisys","Fabrication", "Tutup percakapan"], "main");
+        });
+      }
+    }
+
+    // --- input plumbing ---
+sendBtn.addEventListener("click", () => {
+  const txt = inputEl.value.trim();
+  if (!txt) return;
+  pushUser(txt);
+  inputEl.value = "";
+  handleUserMessage(txt);
+});
+
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter"){
+        e.preventDefault();
+        sendBtn.click();
+      }
+    });
+
+    // --- initialize ---
+    initialFlow();
+  </script>
+</body>
+</html>
